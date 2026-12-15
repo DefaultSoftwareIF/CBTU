@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { useHashRoute } from './hooks/useHashRoute';
+import { Medicoes } from './pages/Medicoes';
 import { Trens } from './pages/Trens';
 import { VisaoTrem } from './pages/VisaoTrem';
 import { ApiContexto, type ApiTrem } from './trem/api';
@@ -18,6 +19,7 @@ function Pagina({ rota }: { rota: string }) {
     // key: ao trocar de trem, a tela começa do zero (sem medidas digitadas de outro trem).
     const props = { tremId: t.id, key: t.id };
     if (t.secao === '') return <VisaoTrem {...props} />;
+    if (t.secao === 'medicoes') return <Medicoes {...props} />;
   }
   return <Trens />;
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -40,6 +40,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Preenche o diâmetro das 32 rodas, carro a carro (fireEvent: 32 campos com userEvent deixariam o teste lento). */
+async function preencherDiametros(user: ReturnType<typeof userEvent.setup>, rotulo = 'Diâmetro da roda') {
+  for (let carro = 1; carro <= 4; carro++) {
+    await user.click(screen.getByRole('button', { name: new RegExp(`^Carro ${carro}`) }));
+    for (const campo of screen.getAllByLabelText(new RegExp(`^${rotulo}`))) {
+      fireEvent.change(campo, { target: { value: '850,5' } });
+    }
+  }
+}
 
 describe('layout de desktop', () => {
   it.each([
@@ -113,5 +122,59 @@ describe('visão do trem', () => {
     await user.click(screen.getByLabelText('Destacar só as rodas com alerta'));
     const apagadas = screen.getAllByRole('button', { name: /^RD-/ }).filter((b) => b.classList.contains('apagada'));
     expect(apagadas).toHaveLength(30); // só as 2 rodas em atenção continuam em destaque
+  });
+});
+
+describe('medições', () => {
+  it('não salva sem o diâmetro das 32 rodas e aponta o carro com erro', async () => {
+    const salvar = vi.spyOn(api, 'salvarMedicoes');
+    const user = abrir('#/trem/T01/medicoes');
+    await user.click(await screen.findByRole('button', { name: 'Salvar medição' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Confira 32 roda(s)');
+    expect(screen.getByLabelText('Diâmetro da roda RD-1A1E').getAttribute('aria-invalid')).toBe('true');
+    expect(salvar).not.toHaveBeenCalled();
+  });
+
+  it('confere o formato do número', async () => {
+    const user = abrir('#/trem/T01/medicoes');
+    await screen.findByRole('button', { name: 'Salvar medição' });
+    await preencherDiametros(user);
+    await user.click(screen.getByRole('button', { name: /^Carro 1/ }));
+    const sh = screen.getByLabelText('Sh da roda RD-1A1E');
+    await user.type(sh, '30,1234');
+    await user.click(screen.getByRole('button', { name: 'Salvar medição' }));
+    expect(await screen.findByText('Até 4 dígitos e 3 casas')).toBeTruthy();
+  });
+
+  it('salva as 32 rodas com a data informada e atualiza o trem', async () => {
+    const salvar = vi.spyOn(api, 'salvarMedicoes');
+    const user = abrir('#/trem/T01/medicoes');
+    await screen.findByRole('button', { name: 'Salvar medição' });
+    await preencherDiametros(user);
+    expect(screen.getByTestId('progresso').textContent).toBe('32 de 32 rodas com diâmetro');
+
+    const data = screen.getByLabelText('Data da medição');
+    await user.clear(data);
+    await user.type(data, '10/12/2026');
+    await user.click(screen.getByRole('button', { name: 'Salvar medição' }));
+
+    expect((await screen.findByText(/salva para as 32 rodas/)).textContent).toContain('Medição de 10/12/2026 salva para as 32 rodas.');
+    expect(salvar).toHaveBeenCalledTimes(1);
+    const [tremId, dataIso, medicoes] = salvar.mock.calls[0];
+    expect([tremId, dataIso, medicoes.length]).toEqual(['T01', '2026-12-10', 32]);
+    expect(medicoes[0]).toEqual({ rodaId: 'RD-1A1E', diametro: 850.5, sh: undefined, sd: undefined, qr: undefined });
+    await waitFor(() => expect(screen.getByText(/Última medição: 10\/12\/2026/)).toBeTruthy());
+  });
+
+  it('recusa data inexistente', async () => {
+    const user = abrir('#/trem/T01/medicoes');
+    await screen.findByRole('button', { name: 'Salvar medição' });
+    await preencherDiametros(user);
+    const data = screen.getByLabelText('Data da medição');
+    await user.clear(data);
+    await user.type(data, '31/02/2026');
+    await user.click(screen.getByRole('button', { name: 'Salvar medição' }));
+    expect((await screen.findByRole('alert')).textContent).toBe('Informe a data no formato dd/mm/aaaa.');
   });
 });
