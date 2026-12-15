@@ -1,7 +1,6 @@
-# RodaTrack — front-end (PWA offline)
+# RodaTrack — front-end
 
-React + TypeScript + Vite + `vite-plugin-pwa`, React Hook Form e Dexie (IndexedDB).
-Os dados ficam no aparelho e sincronizam com a API (`POST /api/sync`, `GET /api/sync?since=`) quando a rede volta.
+React + TypeScript + Vite + `vite-plugin-pwa`. Telas para desktop, usadas pela coordenação na intranet.
 
 ```bash
 npm install
@@ -11,14 +10,25 @@ npm run build      # tsc + vite build (gera o service worker)
 npm run test:e2e   # Playwright (npx playwright install chromium antes)
 ```
 
-Provisório: a fórmula de remoção e os alvos dos perfis (`src/domain/calculo.ts`) são fictícios e precisam ser validados com a oficina.
-Sem autenticação ainda (`src/auth.ts`).
+## Telas
 
-## Pendências
+Seguem o protótipo da issue #34 e o modelo do trem (`docs/modelo-dominio.md`): lista de trens, visão do trem com as 32 rodas,
+medições, resultado do cálculo e escolha do perfil, ficha de usinagem para imprimir, pós-usinagem, histórico do trem e da roda,
+limites e perfis, importar e exportar.
 
-- Editar ou apagar registro (exige sincronizar exclusões). Até lá, um registro recusado pela API fica no aparelho e não pode ser corrigido pelo app: as telas pedem para avisar o suporte.
+## Dados: API simulada
 
-### A decidir
+O cálculo do perfil, a conferência dos limites e a situação de cada roda ficam no backend. O front só mostra o que a API devolve.
 
-- **Limite de descarte:** hoje uma roda no diâmetro mínimo configurado, ou abaixo dele, ainda pode receber usinagem; ela só aparece como "Descarte" na lista de rodas. Decidir se o registro deve ser barrado. O diâmetro mínimo começa em branco, não tem valor padrão e é configurado em cada aparelho (tela Config).
-- **Remoção estimada:** é arredondada para 1 casa decimal (`calcularRemocaoMm`), enquanto as medidas têm até 3. O diâmetro depois da usinagem é calculado com esse valor arredondado. Faz parte da fórmula provisória: definir a precisão ao validar a fórmula real com a oficina.
+Enquanto os endpoints do trem não existem, as telas usam `src/trem/apiSimulada.ts`: dados em memória, que somem ao recarregar,
+com números de exemplo (diâmetros, remoção por perfil, faixa de atenção). **Não é a regra de cálculo.** O contrato que as telas
+esperam está em `src/trem/api.ts` (`ApiTrem`) e `src/trem/tipos.ts`. Quando o backend ficar pronto, basta uma implementação de
+`ApiTrem` com `fetch` passada ao `App`.
+
+## Fila offline (a decidir na #35)
+
+Continuam no código, sem uso pelas telas novas, a fila de envio local (Dexie, `src/services/`, `POST /api/sync`) e o cálculo
+provisório de roda solta de que ela depende (`src/domain/calculo.ts`, fictício). O indicador "Online · N a enviar" no topo
+é dessa fila. Remover ou adaptar quando a #35 for decidida.
+
+Sem autenticação ainda (`src/auth.ts`, issue #31).
