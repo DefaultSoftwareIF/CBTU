@@ -178,3 +178,104 @@ describe('medições', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Informe a data no formato dd/mm/aaaa.');
   });
 });
+
+describe('resultado do cálculo e escolha do perfil', () => {
+  it('calcula, mostra o ranking e registra a recomendação', async () => {
+    const user = abrir('#/trem/T01/resultado');
+    await user.click(await screen.findByRole('button', { name: 'Calcular perfil' }));
+
+    expect((await screen.findByTestId('perfil-recomendado')).textContent).toBe('Perfil 1');
+    const linhas = screen.getAllByRole('row').slice(1);
+    expect(linhas.map((l) => (l as HTMLTableRowElement).cells[0].textContent)).toEqual(['Perfil 1', 'Perfil 2', 'Perfil 3', 'Perfil 4']);
+    expect(screen.getByRole('radio', { name: 'Perfil 3' })).toHaveProperty('disabled', true);
+
+    await user.click(screen.getByRole('button', { name: 'Confirmar Perfil 1' }));
+    const escolha = await screen.findByTestId('escolha-registrada');
+    expect(escolha.textContent).toContain('Perfil 1 escolhido em 14/12/2026');
+    expect(within(escolha).getByRole('link').getAttribute('href')).toBe('#/trem/T01/ficha');
+  });
+
+  it('pede o motivo quando a escolha difere da recomendação', async () => {
+    const escolher = vi.spyOn(api, 'escolherPerfil');
+    const user = abrir('#/trem/T01/resultado');
+    await user.click(await screen.findByRole('button', { name: 'Calcular perfil' }));
+    await user.click(await screen.findByRole('radio', { name: 'Perfil 2' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar Perfil 2' }));
+    expect(await screen.findByText('Explique por que não seguir a recomendação.')).toBeTruthy();
+    expect(escolher).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Motivo da escolha (obrigatório)'), 'Torno com ferramenta do Perfil 2');
+    await user.click(screen.getByRole('button', { name: 'Confirmar Perfil 2' }));
+    expect((await screen.findByTestId('escolha-registrada')).textContent).toContain('Motivo: Torno com ferramenta do Perfil 2');
+    expect(escolher).toHaveBeenCalledWith(expect.any(String), 2, 'Torno com ferramenta do Perfil 2');
+  });
+
+  it('mostra as rodas que bloqueiam um perfil', async () => {
+    const user = abrir('#/trem/T03/resultado');
+    await user.click(await screen.findByRole('button', { name: 'Calcular perfil' }));
+    expect((await screen.findByTestId('perfil-recomendado')).textContent).toBe('Nenhum viável');
+    await user.click(screen.getAllByRole('button', { name: /roda\(s\)/ })[0]);
+    expect(screen.getByText('T03-1B2E', { exact: false })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Confirmar/ })).toBeNull();
+  });
+});
+
+describe('ficha, pós-usinagem e histórico', () => {
+  async function escolherPerfil1() {
+    const calculo = await api.calcular('T01');
+    await api.escolherPerfil(calculo.id, 1);
+  }
+
+  it('ficha e pós-usinagem pedem a escolha do perfil antes', async () => {
+    abrir('#/trem/T01/ficha');
+    expect(await screen.findByText(/A ficha sai depois que a coordenação escolhe o perfil/)).toBeTruthy();
+    cleanup();
+    abrir('#/trem/T01/usinagem');
+    expect(await screen.findByText(/a coordenação precisa escolher o perfil antes/)).toBeTruthy();
+  });
+
+  it('ficha mostra o perfil e o diâmetro previsto das 32 rodas e abre a impressão', async () => {
+    await escolherPerfil1();
+    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {});
+    const user = abrir('#/trem/T01/ficha');
+
+    const folha = await screen.findByRole('article', { name: 'Ficha de usinagem' });
+    expect(within(folha).getByTestId('ficha-perfil').textContent).toBe('1');
+    expect(within(folha).getAllByRole('table')).toHaveLength(4);
+    const linhaRoda = within(folha).getByText('RD-1A1E').closest('tr') as HTMLTableRowElement;
+    expect([...linhaRoda.cells].map((c) => c.textContent)).toEqual(['A1 E', 'RD-1A1E', '860,82', '857,42', '']);
+
+    await user.click(screen.getByRole('button', { name: 'Imprimir a ficha' }));
+    expect(imprimir).toHaveBeenCalled();
+  });
+
+  it('registra a usinagem e ela aparece no histórico do trem e da roda', async () => {
+    await escolherPerfil1();
+    const user = abrir('#/trem/T01/usinagem');
+    await screen.findByRole('button', { name: 'Registrar usinagem' });
+    await preencherDiametros(user, 'Diâmetro depois');
+    await user.click(screen.getByRole('button', { name: /^Carro 1/ }));
+    await user.click(screen.getByLabelText('Roda RD-1A1E é nova'));
+    await user.click(screen.getByRole('button', { name: 'Registrar usinagem' }));
+    expect(await screen.findByText(/Usinagem de 14\/12\/2026 registrada com o Perfil 1/)).toBeTruthy();
+    cleanup();
+
+    abrir('#/trem/T01/historico');
+    const linhaTempo = await screen.findByRole('region', { name: 'Histórico do trem' });
+    expect(linhaTempo.textContent).toContain('Usinagem com o Perfil 1');
+    expect(linhaTempo.textContent).toContain('32 rodas registradas, 1 novas.');
+    cleanup();
+
+    abrir('#/trem/T01/historico?roda=RD-1A1E');
+    const tabela = await screen.findByRole('table', { name: 'Histórico da roda RD-1A1E' });
+    expect(within(tabela).getAllByRole('row')[1].textContent).toContain('Usinagem · Perfil 1');
+    expect(within(tabela).getAllByRole('row')[1].textContent).toContain('850,50');
+  });
+
+  it('histórico troca de roda pelo seletor', async () => {
+    const user = abrir('#/trem/T01/historico');
+    await user.click(await screen.findByRole('button', { name: 'Uma roda' }));
+    await user.selectOptions(screen.getByLabelText('Roda'), 'RD-4B2D');
+    expect(await screen.findByRole('table', { name: 'Histórico da roda RD-4B2D' })).toBeTruthy();
+  });
+});

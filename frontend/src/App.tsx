@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { useHashRoute } from './hooks/useHashRoute';
+import { Ficha } from './pages/Ficha';
+import { HistoricoTrem } from './pages/HistoricoTrem';
 import { Medicoes } from './pages/Medicoes';
+import { PosUsinagem } from './pages/PosUsinagem';
+import { ResultadoCalculo } from './pages/ResultadoCalculo';
 import { Trens } from './pages/Trens';
 import { VisaoTrem } from './pages/VisaoTrem';
 import { ApiContexto, type ApiTrem } from './trem/api';
@@ -20,6 +24,10 @@ function Pagina({ rota }: { rota: string }) {
     const props = { tremId: t.id, key: t.id };
     if (t.secao === '') return <VisaoTrem {...props} />;
     if (t.secao === 'medicoes') return <Medicoes {...props} />;
+    if (t.secao === 'resultado') return <ResultadoCalculo {...props} />;
+    if (t.secao === 'ficha') return <Ficha {...props} />;
+    if (t.secao === 'usinagem') return <PosUsinagem {...props} />;
+    if (t.secao === 'historico') return <HistoricoTrem {...props} />;
   }
   return <Trens />;
 }
