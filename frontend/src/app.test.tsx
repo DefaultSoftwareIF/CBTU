@@ -53,6 +53,8 @@ async function preencherDiametros(user: ReturnType<typeof userEvent.setup>, rotu
 describe('layout de desktop', () => {
   it.each([
     ['#/trens', 'Trens'],
+    ['#/arquivos', 'Importar e exportar'],
+    ['#/limites', 'Limites e perfis'],
   ])('em %s o menu vem antes do conteúdo e marca a tela atual', async (hash, rotulo) => {
     abrir(hash);
     const menu = await screen.findByRole('navigation', { name: 'Principal' });
@@ -277,5 +279,87 @@ describe('ficha, pós-usinagem e histórico', () => {
     await user.click(await screen.findByRole('button', { name: 'Uma roda' }));
     await user.selectOptions(screen.getByLabelText('Roda'), 'RD-4B2D');
     expect(await screen.findByRole('table', { name: 'Histórico da roda RD-4B2D' })).toBeTruthy();
+  });
+});
+
+describe('limites e perfis', () => {
+  it('avisa alterações não salvas, salva como nova versão e permite descartar', async () => {
+    const user = abrir('#/limites');
+    const campo = await screen.findByLabelText('Diferença no eixo, em serviço');
+    expect((campo as HTMLInputElement).value).toBe('1,50');
+    expect(screen.getByRole('button', { name: 'Salvar como versão 4' })).toHaveProperty('disabled', true);
+
+    await user.clear(campo);
+    await user.type(campo, '1,40');
+    await user.click(screen.getAllByRole('checkbox')[0]);
+    expect(screen.getByText(/2 alteração\(ões\) não salva\(s\)/)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Descartar alterações' }));
+    expect((campo as HTMLInputElement).value).toBe('1,50');
+
+    await user.clear(campo);
+    await user.type(campo, '1,40');
+    await user.click(screen.getByRole('button', { name: 'Salvar como versão 4' }));
+    expect((await screen.findByText(/Versão 4 salva/)).textContent).toContain('os anteriores continuam com a versão da época');
+    expect(screen.getByTestId('versao-em-uso').textContent).toBe('Em uso: versão 4, de 14/12/2026');
+    expect((await api.lerParametros()).limites.find((l) => l.codigo === 'DIF_EIXO_SERVICO')?.valor).toBe('1,40');
+  });
+
+  it('não salva limite em branco', async () => {
+    const user = abrir('#/limites');
+    await user.clear(await screen.findByLabelText('Diâmetro mínimo (descarte)'));
+    await user.click(screen.getByRole('button', { name: 'Salvar como versão 4' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Preencha “Diâmetro mínimo (descarte)”');
+  });
+
+  it('explica a geometria pendente e o perfil econômico', async () => {
+    abrir('#/limites');
+    expect((await screen.findByRole('note')).textContent).toContain('Geometria pendente');
+    expect(screen.getAllByText('Pode ser usado em rodas novas (915 mm). Regra de uso em aberto (#33).')).toHaveLength(4);
+  });
+});
+
+describe('importar e exportar', () => {
+  it('mostra a prévia, importa as linhas sem erro e informa o que ficou de fora', async () => {
+    const user = abrir('#/arquivos');
+    const arquivo = new File(['roda;diametro'], 'rodas.csv', { type: 'text/csv' });
+    await user.upload(await screen.findByLabelText('Escolher arquivo', { selector: '#arquivo-planilha_rodas' }), arquivo);
+
+    expect((await screen.findByText(/rodas.csv/)).closest('p')!.textContent).toContain('4 linha(s) lida(s), 1 com erro');
+    await user.click(screen.getByRole('button', { name: 'Importar as 3 linhas sem erro' }));
+    expect((await screen.findByText(/linha\(s\) importada\(s\)/)).textContent).toBe(
+      '3 linha(s) importada(s). 1 com erro ficaram de fora; corrija no arquivo e envie de novo.',
+    );
+  });
+
+  it('recusa formato não aceito', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    window.location.hash = '#/arquivos';
+    render(<App api={api} />);
+    await user.upload(await screen.findByLabelText('Escolher arquivo', { selector: '#arquivo-miniprof' }), new File(['x'], 'foto.png'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Formato não aceito');
+  });
+
+  it('exige as duas datas no intervalo e exporta um trem', async () => {
+    const criarUrl = vi.fn(() => 'blob:teste');
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: criarUrl, revokeObjectURL: vi.fn() }));
+    const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const user = abrir('#/arquivos');
+
+    await user.click(await screen.findByRole('radio', { name: 'Um trem' }));
+    await user.selectOptions(screen.getByLabelText('Trem'), 'T04');
+    await user.click(screen.getByRole('radio', { name: 'Intervalo de datas' }));
+    expect(screen.getByTestId('resumo-exportacao').textContent).toContain('Falta o período');
+    expect(screen.getByRole('button', { name: 'Exportar' })).toHaveProperty('disabled', true);
+
+    await user.type(screen.getByLabelText('De'), '01/12/2026');
+    await user.type(screen.getByLabelText('Até'), '14/12/2026');
+    await user.click(screen.getByRole('radio', { name: 'CSV' }));
+    expect(screen.getByTestId('resumo-exportacao').textContent).toBe('Vai no arquivo: Trem 04 · de 01/12/2026 até 14/12/2026 · CSV');
+
+    await user.click(screen.getByRole('button', { name: 'Exportar' }));
+    expect((await screen.findByText(/gerado/)).textContent).toBe('Arquivo rodatrack-trem-t04-2026-12-14-simulado.csv gerado.');
+    expect(criarUrl).toHaveBeenCalledTimes(1);
+    expect(clique).toHaveBeenCalledTimes(1);
   });
 });

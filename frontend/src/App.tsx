@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { useHashRoute } from './hooks/useHashRoute';
+import { Arquivos } from './pages/Arquivos';
 import { Ficha } from './pages/Ficha';
 import { HistoricoTrem } from './pages/HistoricoTrem';
+import { LimitesPerfis } from './pages/LimitesPerfis';
 import { Medicoes } from './pages/Medicoes';
 import { PosUsinagem } from './pages/PosUsinagem';
 import { ResultadoCalculo } from './pages/ResultadoCalculo';
@@ -18,6 +20,8 @@ function rotaDoTrem(rota: string): { id: string; secao: string } | undefined {
 }
 
 function Pagina({ rota }: { rota: string }) {
+  if (rota === '/limites') return <LimitesPerfis />;
+  if (rota === '/arquivos') return <Arquivos />;
   const t = rotaDoTrem(rota);
   if (t) {
     // key: ao trocar de trem, a tela começa do zero (sem medidas digitadas de outro trem).
