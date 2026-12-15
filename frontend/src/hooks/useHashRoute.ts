@@ -5,12 +5,12 @@ function subscribe(callback: () => void) {
   return () => window.removeEventListener('hashchange', callback);
 }
 
-/** Rota atual a partir do hash da URL ("#/rodas" => "/rodas"). Roteamento mínimo, sem biblioteca. */
+/** Rota atual a partir do hash da URL ("#/trens" => "/trens"). Roteamento mínimo, sem biblioteca. */
 export function useHashRoute(): string {
   return useSyncExternalStore(
     subscribe,
-    () => window.location.hash.slice(1) || '/nova',
-    () => '/nova',
+    () => window.location.hash.slice(1) || '/trens',
+    () => '/trens',
   );
 }
 

@@ -1,45 +1,35 @@
 import { useState } from 'react';
 import { UpdatePrompt } from './components/UpdatePrompt';
-import { navegar, useHashRoute } from './hooks/useHashRoute';
-import { Config } from './pages/Config';
-import { Historico } from './pages/Historico';
-import { NovaRoda, type Rascunho } from './pages/NovaRoda';
-import { Resultado } from './pages/Resultado';
-import { Rodas } from './pages/Rodas';
+import { useHashRoute } from './hooks/useHashRoute';
+import { Trens } from './pages/Trens';
+import { VisaoTrem } from './pages/VisaoTrem';
+import { ApiContexto, type ApiTrem } from './trem/api';
+import { criarApiSimulada } from './trem/apiSimulada';
 
-export default function App() {
-  const rota = useHashRoute();
-  // Medidas digitadas na tela "Nova roda", mantidas até registrar (ou ao voltar para editar).
-  const [rascunho, setRascunho] = useState<Rascunho | undefined>();
+/** "/trem/T01/medicoes" => { id: "T01", secao: "medicoes" }. O que vem depois de "?" fica para a própria tela. */
+function rotaDoTrem(rota: string): { id: string; secao: string } | undefined {
+  const m = /^\/trem\/([^/?]+)(?:\/([a-z]+))?(?:\?.*)?$/.exec(rota);
+  return m ? { id: decodeURIComponent(m[1]), secao: m[2] ?? '' } : undefined;
+}
 
-  let pagina;
-  if (rota === '/rodas') {
-    pagina = <Rodas />;
-  } else if (rota === '/config') {
-    pagina = <Config />;
-  } else if (rota === '/historico') {
-    pagina = <Historico />;
-  } else if (rota.startsWith('/roda/')) {
-    pagina = <Historico rodaId={decodeURIComponent(rota.slice('/roda/'.length))} />;
-  } else if (rota === '/resultado' && rascunho) {
-    pagina = <Resultado rascunho={rascunho} onRegistrado={() => setRascunho(undefined)} />;
-  } else {
-    pagina = (
-      <NovaRoda
-        key={rascunho?.rodaId ?? 'novo'}
-        rascunho={rascunho}
-        onCalcular={(r) => {
-          setRascunho(r);
-          navegar('/resultado');
-        }}
-      />
-    );
+function Pagina({ rota }: { rota: string }) {
+  const t = rotaDoTrem(rota);
+  if (t) {
+    // key: ao trocar de trem, a tela começa do zero (sem medidas digitadas de outro trem).
+    const props = { tremId: t.id, key: t.id };
+    if (t.secao === '') return <VisaoTrem {...props} />;
   }
+  return <Trens />;
+}
 
+/** `api` só é passada nos testes; no app, enquanto o backend do trem não existe, usa a simulada. */
+export default function App({ api }: { api?: ApiTrem }) {
+  const [apiPadrao] = useState(() => api ?? criarApiSimulada());
+  const rota = useHashRoute();
   return (
-    <>
-      {pagina}
+    <ApiContexto.Provider value={apiPadrao}>
+      <Pagina rota={rota} />
       <UpdatePrompt />
-    </>
+    </ApiContexto.Provider>
   );
 }
