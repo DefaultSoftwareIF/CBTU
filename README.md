@@ -1,10 +1,10 @@
 # CBTU
 
-RodaTrack: PWA offline para rastrear a usinagem de rodas. O usuário informa as medidas da roda, o app recomenda o perfil que remove menos material e guarda o histórico. Tudo é gravado primeiro no aparelho e sincroniza com a API quando a rede volta.
+RodaTrack: sistema da coordenação do CMC para escolher, para cada trem, o perfil de usinagem das 32 rodas. Registra as medições, mostra o ranking dos perfis, gera a ficha impressa para o torno e guarda o histórico.
 
 | Pasta | Conteúdo |
 |---|---|
-| `frontend/` | PWA em React, TypeScript e Vite ([detalhes e pendências](frontend/README.md)) |
+| `frontend/` | Telas em React, TypeScript e Vite, hoje com API simulada ([detalhes e pendências](frontend/README.md)) |
 | `backend/` | API em Spring Boot 3, Java 21 e MongoDB |
 | `proxy/` | Configuração do Caddy (HTTPS e repasse de `/api`) |
 

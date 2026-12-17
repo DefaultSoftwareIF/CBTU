@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
 import { useOnline } from '../hooks/useOnline';
-import { IconeAjustes, IconeLista, IconeNova, IconeRelogio, IconeVoltar, Marca } from './icons';
+import { IconeAjustes, IconeArquivo, IconeLista, Marca } from './icons';
 
 interface Fila {
   rodas: number;
@@ -151,34 +151,14 @@ export function TopbarMarca({ children }: { children?: ReactNode }) {
   );
 }
 
-export function TopbarVoltar({ para, rotulo, direita }: { para: string; rotulo: string; direita?: ReactNode }) {
-  return (
-    <header className="topbar">
-      <a className="voltar" href={`#${para}`}>
-        <IconeVoltar />
-        {rotulo}
-      </a>
-      {direita}
-    </header>
-  );
-}
+type Aba = 'trens' | 'arquivos' | 'limites';
 
-export function LinkConfig() {
-  return (
-    <a className="icone-btn" href="#/config" aria-label="Configurações de perfis e limites">
-      <IconeAjustes />
-    </a>
-  );
-}
-
-type Aba = 'rodas' | 'nova' | 'historico' | 'config';
-
-export function NavInferior({ ativa }: { ativa: Aba }) {
+/** Menu lateral fixo: fica antes do conteúdo no HTML, para o teclado e o leitor de tela chegarem nele primeiro. */
+export function MenuPrincipal({ ativa }: { ativa?: Aba }) {
   const itens: { aba: Aba; href: string; rotulo: string; icone: ReactNode }[] = [
-    { aba: 'rodas', href: '#/rodas', rotulo: 'Rodas', icone: <IconeLista /> },
-    { aba: 'nova', href: '#/nova', rotulo: 'Nova roda', icone: <IconeNova /> },
-    { aba: 'historico', href: '#/historico', rotulo: 'Histórico', icone: <IconeRelogio /> },
-    { aba: 'config', href: '#/config', rotulo: 'Config', icone: <IconeAjustes /> },
+    { aba: 'trens', href: '#/trens', rotulo: 'Trens', icone: <IconeLista /> },
+    { aba: 'arquivos', href: '#/arquivos', rotulo: 'Importar e exportar', icone: <IconeArquivo /> },
+    { aba: 'limites', href: '#/limites', rotulo: 'Limites e perfis', icone: <IconeAjustes /> },
   ];
   return (
     <nav className="nav" aria-label="Principal">
@@ -189,5 +169,21 @@ export function NavInferior({ ativa }: { ativa: Aba }) {
         </a>
       ))}
     </nav>
+  );
+}
+
+/** Estrutura comum: barra do topo, menu lateral e conteúdo. */
+export function Tela({ menu, children }: { menu?: Aba; children: ReactNode }) {
+  return (
+    <div className="app">
+      <TopbarMarca>
+        <StatusPill />
+      </TopbarMarca>
+      <MenuPrincipal ativa={menu} />
+      <main className="conteudo">
+        <AvisoRecusados />
+        {children}
+      </main>
+    </div>
   );
 }

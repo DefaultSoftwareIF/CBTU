@@ -23,18 +23,6 @@ export const IconeLista = () => (
     <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
   </Icone>
 );
-export const IconeNova = () => (
-  <Icone>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 8v8M8 12h8" />
-  </Icone>
-);
-export const IconeRelogio = () => (
-  <Icone>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" />
-  </Icone>
-);
 export const IconeAjustes = ({ size = 24 }: { size?: number }) => (
   <Icone size={size}>
     <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
@@ -42,19 +30,16 @@ export const IconeAjustes = ({ size = 24 }: { size?: number }) => (
     <circle cx="8" cy="17" r="2" />
   </Icone>
 );
-export const IconeVoltar = () => (
-  <Icone size={22}>
-    <path d="M19 12H5M11 6l-6 6 6 6" />
+export const IconeArquivo = () => (
+  <Icone>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M12 12v6M9 15l3 3 3-3" />
   </Icone>
 );
-export const IconeSeta = () => (
+export const IconeImprimir = () => (
   <Icone size={20}>
-    <path d="M5 12h14M13 6l6 6-6 6" />
-  </Icone>
-);
-export const IconeMais = () => (
-  <Icone size={22}>
-    <path d="M12 5v14M5 12h14" />
+    <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+    <path d="M6 14h12v7H6z" />
   </Icone>
 );
 
@@ -67,15 +52,3 @@ export const Marca = () => (
     <path d="M16 3v6M16 23v6M3 16h6M23 16h6" />
   </svg>
 );
-
-/** Desenho ilustrativo do card "Eixo": não varia com o ângulo digitado. */
-export function IlustracaoEixo() {
-  return (
-    <svg width="96" height="56" viewBox="0 0 96 56" fill="none" aria-hidden="true" data-testid="ilustracao-eixo">
-      <line x1="6" y1="40" x2="90" y2="40" stroke="#8A8F95" strokeWidth="2" strokeDasharray="4 4" />
-      <line x1="6" y1="40" x2="88" y2="14" stroke="#26394A" strokeWidth="4" strokeLinecap="round" />
-      <path d="M52 40a46 46 0 0 0-6-10" stroke="#B83E0B" strokeWidth="2" />
-      <circle cx="6" cy="40" r="5" fill="#26394A" />
-    </svg>
-  );
-}

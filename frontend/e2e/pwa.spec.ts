@@ -7,7 +7,7 @@ test('app abre e atende aos critérios de instalação do navegador', async ({ p
   );
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Nova roda', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trens', level: 1 })).toBeVisible();
   await expect(page.getByText('App pronto para uso offline')).toBeVisible();
 
   const cdp = await context.newCDPSession(page);
